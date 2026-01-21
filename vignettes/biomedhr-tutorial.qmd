@@ -1,0 +1,403 @@
+# ============================================================================
+# FILE: vignettes/biomedhr-tutorial.qmd
+# ============================================================================
+
+---
+title: "BioMedHR: Biomedical Health Records Analysis"
+subtitle: "A Comprehensive Tutorial"
+author: "Abhinav Pundir"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    theme: cosmo
+    highlight-style: github
+execute:
+  warning: false
+  message: false
+---
+
+## Introduction
+
+The BioMedHR package provides a comprehensive toolkit for processing, 
+analyzing, and visualizing biomedical health records data. This tutorial 
+demonstrates the core functionality including:
+
+- Data cleaning and normalization
+- Demographic analysis
+- Statistical testing
+- Publication-ready visualizations
+- Outlier detection
+
+## Installation
+
+```{r}
+#| eval: false
+
+# Install from GitHub
+# devtools::install_github("github.com/abhinavvpundirr/BioMedHR")
+
+# Or install locally during development
+# devtools::install(".")
+```
+
+## Setup
+
+```{r}
+#| label: setup
+
+library(BioMedHR)
+library(dplyr)
+library(ggplot2)
+library(tidyr)
+
+# Set theme for all plots
+theme_set(theme_minimal())
+```
+
+## Generating Sample Data
+
+The package includes a function to generate synthetic health records for 
+testing and demonstration:
+
+```{r}
+#| label: generate-data
+
+# Generate 1000 synthetic patient records
+patients <- generate_synthetic_data(n = 1000, seed = 42)
+
+# Preview the data
+head(patients) |> 
+  knitr::kable(caption = "Sample Patient Records")
+```
+
+### Data Structure
+
+```{r}
+#| label: data-structure
+
+# Examine the structure
+str(patients)
+
+# Summary statistics
+summary(patients)
+```
+
+## Data Cleaning Pipeline
+
+Real-world health records often contain inconsistencies, placeholder values, 
+and formatting issues. The `clean_health_records()` function addresses these:
+
+### Name Normalization
+
+```{r}
+#| label: name-normalization
+
+# Example of name normalization
+test_names <- c("  john smith ", "Dr. JANE DOE", "Mr. Bob Wilson")
+
+normalize_names(test_names)
+```
+
+### Date Validation
+
+```{r}
+#| label: date-validation
+
+# Test various date formats
+test_dates <- c("2023-01-15", "01/20/2023", "invalid-date", "2030-01-01")
+
+validation_result <- validate_dates(test_dates)
+validation_result
+```
+
+### Full Cleaning Pipeline
+
+```{r}
+#| label: cleaning-pipeline
+
+# Add some problematic records for demonstration
+patients_dirty <- patients |>
+  bind_rows(
+    data.frame(
+      patient_id = "P999999",
+      first_name = "  UNKNOWN ",
+      last_name = "TEST",
+      dob = "invalid-date",
+      gender = "M",
+      visit_date = "2023-01-01",
+      systolic_bp = 120,
+      diastolic_bp = 80,
+      heart_rate = 72,
+      bmi = 25,
+      cholesterol = 200,
+      glucose = 100,
+      diagnosis_code = "E11"
+    )
+  )
+
+# Run cleaning pipeline
+patients_clean <- clean_health_records(
+  patients_dirty,
+  name_cols = c("first_name", "last_name"),
+  date_cols = c("dob", "visit_date"),
+  remove_placeholders = TRUE
+)
+
+# View cleaning report
+cleaning_report <- attr(patients_clean, "cleaning_report")
+cleaning_report
+```
+
+## Age Calculations
+
+```{r}
+#| label: age-calculation
+
+# Calculate ages
+patients_clean <- patients_clean |>
+  mutate(
+    age = calculate_age(dob),
+    age_category = calculate_age(dob, categorize = TRUE)
+  )
+
+# Age distribution
+table(patients_clean$age_category)
+```
+
+## Demographic Analysis
+
+### Summary Statistics
+
+```{r}
+#| label: demographic-summary
+
+# Generate comprehensive demographic summary
+demo_stats <- demographic_summary(
+  patients_clean, 
+  age_col = "age", 
+  gender_col = "gender"
+)
+
+# Age statistics
+demo_stats$age_statistics |>
+  as.data.frame() |>
+  t() |>
+  knitr::kable(caption = "Age Statistics", digits = 2)
+```
+
+### Gender Distribution
+
+```{r}
+#| label: gender-distribution
+
+demo_stats$gender_distribution |>
+  knitr::kable(caption = "Gender Distribution", digits = 1)
+```
+
+## Visualizations
+
+### Age Distribution
+
+```{r}
+#| label: fig-age-distribution
+#| fig-cap: "Age Distribution of Patient Cohort"
+#| fig-width: 8
+#| fig-height: 5
+
+plot_age_distribution(
+  patients_clean$age,
+  title = "Patient Age Distribution",
+  show_density = TRUE,
+  show_stats = TRUE,
+  fill_color = "#3498db"
+)
+```
+
+### Gender Distribution
+
+```{r}
+#| label: fig-gender-distribution
+#| fig-cap: "Gender Distribution"
+#| fig-width: 6
+#| fig-height: 4
+
+plot_gender_distribution(
+  patients_clean$gender,
+  title = "Patient Gender Distribution"
+)
+```
+
+### Clinical Metrics Correlation
+
+```{r}
+#| label: fig-correlation
+#| fig-cap: "Correlation Heatmap of Clinical Metrics"
+#| fig-width: 8
+#| fig-height: 7
+
+plot_correlation_heatmap(
+  patients_clean,
+  numeric_vars = c("systolic_bp", "diastolic_bp", "heart_rate", 
+                   "bmi", "cholesterol", "glucose", "age"),
+  method = "pearson",
+  title = "Clinical Metrics Correlation"
+)
+```
+
+### Time Series Analysis
+
+```{r}
+#| label: fig-timeseries
+#| fig-cap: "Patient Visits Over Time"
+#| fig-width: 10
+#| fig-height: 5
+
+# Aggregate visits by month
+visits_by_month <- patients_clean |>
+  mutate(month = lubridate::floor_date(as.Date(visit_date), "month")) |>
+  count(month, name = "visits")
+
+plot_time_series(
+  visits_by_month,
+  date_col = "month",
+  value_col = "visits",
+  title = "Monthly Patient Visits",
+  smooth = TRUE
+)
+```
+
+## Statistical Analysis
+
+### Outlier Detection
+
+```{r}
+#| label: outlier-detection
+
+# Detect outliers in systolic blood pressure
+bp_outliers <- detect_outliers(
+  patients_clean$systolic_bp,
+  method = "iqr",
+  threshold = 1.5
+)
+
+cat(sprintf("Detected %d outliers (%.1f%%) in systolic BP\n",
+            bp_outliers$n_outliers,
+            100 * bp_outliers$n_outliers / nrow(patients_clean)))
+
+cat(sprintf("Normal range: [%.1f, %.1f]\n",
+            bp_outliers$lower_bound,
+            bp_outliers$upper_bound))
+```
+
+### Cohort Comparison
+
+```{r}
+#| label: cohort-comparison
+
+# Compare clinical metrics between genders
+comparison_results <- cohort_comparison(
+  patients_clean,
+  group_var = "gender",
+  numeric_vars = c("systolic_bp", "diastolic_bp", "heart_rate", "bmi", "cholesterol")
+)
+
+comparison_results |>
+  mutate(
+    p_value = format(p_value, scientific = TRUE, digits = 3),
+    group1_mean = round(group1_mean, 2),
+    group2_mean = round(group2_mean, 2)
+  ) |>
+  knitr::kable(caption = "Gender-Based Cohort Comparison")
+```
+
+## Advanced Analysis: Age-Stratified Blood Pressure
+
+```{r}
+#| label: fig-bp-by-age
+#| fig-cap: "Blood Pressure by Age Category"
+#| fig-width: 10
+#| fig-height: 6
+
+patients_clean |>
+  select(age_category, systolic_bp, diastolic_bp) |>
+  pivot_longer(cols = c(systolic_bp, diastolic_bp),
+               names_to = "measurement",
+               values_to = "value") |>
+  ggplot(aes(x = age_category, y = value, fill = measurement)) +
+  geom_boxplot(alpha = 0.7) +
+  scale_fill_manual(
+    values = c("systolic_bp" = "#e74c3c", "diastolic_bp" = "#3498db"),
+    labels = c("Diastolic", "Systolic")
+  ) +
+  labs(
+    title = "Blood Pressure Distribution by Age Category",
+    x = "Age Category",
+    y = "Blood Pressure (mmHg)",
+    fill = "Measurement"
+  ) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+## Diagnosis Code Analysis
+
+```{r}
+#| label: fig-diagnosis
+#| fig-cap: "Distribution of Diagnosis Codes"
+#| fig-width: 8
+#| fig-height: 5
+
+diagnosis_labels <- c(
+  "E11" = "Type 2 Diabetes",
+  "I10" = "Hypertension",
+  "J06" = "Upper Respiratory Infection",
+  "M54" = "Back Pain",
+  "F32" = "Depression",
+  "K21" = "GERD"
+)
+
+patients_clean |>
+  count(diagnosis_code) |>
+  mutate(
+    diagnosis_label = diagnosis_labels[diagnosis_code],
+    percentage = n / sum(n) * 100
+  ) |>
+  ggplot(aes(x = reorder(diagnosis_label, n), y = n, fill = diagnosis_code)) +
+  geom_col() +
+  geom_text(aes(label = sprintf("%.1f%%", percentage)), hjust = -0.1) +
+  coord_flip() +
+  scale_fill_viridis_d() +
+  labs(
+    title = "Distribution of Primary Diagnosis Codes",
+    x = "Diagnosis",
+    y = "Number of Patients"
+  ) +
+  theme(legend.position = "none") +
+  expand_limits(y = max(table(patients_clean$diagnosis_code)) * 1.15)
+```
+
+## Session Info
+
+```{r}
+#| label: session-info
+
+sessionInfo()
+```
+
+## Conclusion
+
+This tutorial demonstrated the core capabilities of the BioMedHR package:
+
+1. Data Cleaning**: Automated name normalization, date validation, and placeholder removal
+2. Demographic Analysis**: Comprehensive summary statistics with stratification
+3. Visualization**: Publication-ready plots using ggplot2
+4. Statistical Testing**: Cohort comparisons with appropriate tests
+5. Outlier Detection**: IQR and Z-score methods
+
+For more information, see the package documentation or the interactive Shiny dashboard.
+
+---
+
+*BioMedHR v0.1.0 | Abhinav Pundir | University of Colorado Anschutz*

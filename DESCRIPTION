@@ -1,0 +1,27 @@
+Package: BioMedHR
+Title: Biomedical Health Records Analysis Toolkit
+Version: 0.1.0
+Authors@R: 
+    person("Abhinav", "Pundir", 
+           email = "abhinav.pundir@ucdenver.edu",
+           role = c("aut", "cre"))
+Description: A comprehensive R toolkit for processing, analyzing, and visualizing biomedical health records data.
+License: MIT
+Encoding: UTF-8
+LazyData: true
+Imports:
+    dplyr,
+    ggplot2,
+    lubridate,
+    stringr,
+    tidyr,
+    shiny,
+    shinydashboard,
+    plotly,
+    DT,
+    purrr
+Suggests:
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown
+RoxygenNote: 7.3.1
