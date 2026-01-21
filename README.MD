@@ -107,7 +107,6 @@ Department of Biomedical Informatics
 University of Colorado Anschutz Medical Campus
 
 Email: abhinav.pundir@ucdenver.edu
-GitHub: github.com/abhinavvpundirr
 
 Citation
 If you use BioMedHR in your research, please cite:
@@ -117,7 +116,7 @@ bibtex@software{pundir2025biomedhr,
   year = {2025},
   url = {https://github.com/abhinavvpundirr/BioMedHR}
 }
-Acknowledgments
 
+Acknowledgments
 University of Colorado Department of Biomedical Informatics
 The R Community and tidyverse developers
