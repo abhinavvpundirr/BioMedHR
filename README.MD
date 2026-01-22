@@ -18,5 +18,5 @@ bibtex@software{pundir2025biomedhr,
   author = {Pundir, Abhinav},
   title = {BioMedHR: Biomedical Health Records Analysis Toolkit},
   year = {2025},
-  url = {https://github.com/abhinavvpundirr/BioMedHR}
+  url = {https://github.com/abhinavvpundirr/BioMedHR }
 }
